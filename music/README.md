@@ -4,13 +4,17 @@ There are 30 multiple-choice questions about Georgia music across 12 cities: Alb
 
 The voice interface asks them aloud (engine/js/trivia.js, from the Music tab beside the talk circle). The clip plays before and after each guess. The voice chat's play-pause button pauses it.
 
-The Music tab's **Play Music** button plays all the clips in turn, with each song's title in the talk circle and arrows to move through them. That's 28 songs: two rows share Ray Charles's "Georgia on My Mind", and "Bo-Weevil Blues" is skipped, since it has no clip yet. Claude sets each song's background: mood colors from its theme, or the Earth map when the song is about weather, water or a place, such as "Tennessee" or "Chattahoochee".
+The Music tab's **Play Music** button plays all the clips in turn. The talk circle moves to the right and shows each song's image behind its title, with arrows to move through them. That's 28 songs: two rows share Ray Charles's "Georgia on My Mind", and "Bo-Weevil Blues" is skipped, since it has no clip yet. Claude sets each song's background: mood colors from its theme, or the Earth map when the song is about weather, water or a place, such as "Tennessee" or "Chattahoochee".
 
 ## Columns
 
-City, Question, Possible Answers (separated by |), Correct Answer, Artist (Musician/Band), Song, Year, Genre, Georgia Connection, Audio Source, Audio Clip Lookup URL, Rights / License and Reference.
+City, Question, Possible Answers (separated by |), Correct Answer, Artist (Musician/Band), Song, Year, Genre, Georgia Connection, Audio Source, Audio Clip Lookup URL, Rights / License, Reference, Image and Image Credit.
 
 Every correct answer was checked to be among its possible answers. After a guess, Claude mentions one of the Artist, Song, Year, Genre or Georgia Connection facts.
+
+## Images
+
+Each song's Image is a link to a picture on Wikimedia Commons, not a copy kept here. They're public domain, CC0, or CC BY or CC BY-SA, which ask for credit, so each has an Image Credit (photographer, license), shown when the pointer rests on the circle. Each one is under 800K. Commons' 500px or 960px thumbnails are used where the original is larger. The two rows for "Georgia on My Mind" share a picture.
 
 ## Where the Clips Come From
 
