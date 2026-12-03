@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Context } from "../../Context/ContextGoogle";
 import { formatTime } from "../../utils/formatTime";
+import { fetchNasaItems } from "../../utils/nasaUtils";
 import "./FeedPlayer.scss";
 import axios from "axios";
 import PropTypes from "prop-types";
@@ -845,6 +846,24 @@ useEffect(() => {
         }
       }
       
+      if (listSlug === "nasa") {
+        const raw = await fetchNasaItems(12);
+        const items = raw.filter((item) => item.media_type === "image").slice(0, 10);
+        if (items.length === 0) {
+          return [{
+            url: null,
+            text: "NASA image feed is temporarily unavailable. Try reloading in a moment.",
+            title: "NASA Astronomy Picture of the Day",
+            isError: true,
+          }];
+        }
+        return items.map((item) => ({
+          url: item.hdurl || item.url,
+          text: item.explanation || "No description available",
+          title: item.title,
+        }));
+      }
+
       const response = await axios.get(media.url);
       switch (listSlug) {
         case "seeclickfix-311":
