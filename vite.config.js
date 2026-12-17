@@ -78,6 +78,7 @@ export default defineConfig(({ command }) => {
     build: {
       rollupOptions: {
         input: './feedplayer.html',
+        external: ['/swiper/js/apod.js'], // Loaded from the sibling swiper folder when the page runs
         output: {
           assetFileNames: 'assets/[name].[ext]',
           chunkFileNames: 'assets/[name].js',
