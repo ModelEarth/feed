@@ -1,7 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Context } from "../../Context/ContextGoogle";
 import { formatTime } from "../../utils/formatTime";
-import { fetchNasaItems } from "../../utils/nasaUtils";
 import "./FeedPlayer.scss";
 import axios from "axios";
 import PropTypes from "prop-types";
@@ -853,7 +852,13 @@ useEffect(() => {
       }
       
       if (listSlug === "nasa") {
-        const raw = await fetchNasaItems(12);
+        // Shared with the swiper: /swiper/js/apod.js. Loaded at runtime, so it needs swiper on the same site.
+        const raw = await import("/swiper/js/apod.js")
+          .then((apod) => apod.fetchApodImages(12))
+          .catch((error) => {
+            console.error("Failed to load /swiper/js/apod.js:", error);
+            return [];
+          });
         const items = raw.filter((item) => item.media_type === "image").slice(0, 10);
         if (items.length === 0) {
           return [{
