@@ -66,6 +66,14 @@
       </div>
     </div>
 
+    <div class="strip-options noprint" style="margin: 8px 0">
+      <label for="clickMode">Clicking a slide shows it</label>
+      <select id="clickMode">
+        <option value="player">In Player</option>
+        <option value="popup">In Popup</option>
+      </select>
+    </div>
+
     <object type="text/html" class="swiper-filmstrip" data="/swiper/dist/loop.html" scrolling="no" title="Nasa API Filmstrip Swiper"></object>
     <object type="text/html" class="swiper-section" data="/swiper/dist/feedmain.html" scrolling="no" title="Nasa API Default Swiper"></object>
 
@@ -79,9 +87,46 @@
       const allowedOrigins = [
         "https://model.earth",
         "https://shreyaspatil2000.github.io",
+        "https://hponukumati.github.io",
         "http://localhost:8887",
         "http://localhost:5173",
       ];
+
+      // The player's own pictures, sent to both strips. Empty until the player has a list.
+      let stripSlides = [];
+
+      function setHashParam(key, value) {
+        const params = new URLSearchParams(window.location.hash.substring(1));
+        params.set(key, value);
+        history.replaceState(null, null, `#${params.toString()}`);
+      }
+
+      // "player" (default) shows a clicked slide in the player. "popup" opens the lightbox.
+      function getClickMode() {
+        return new URLSearchParams(window.location.hash.substring(1)).get("clicks") === "popup" ? "popup" : "player";
+      }
+
+      function sendToStrips(message) {
+        document.querySelectorAll(".swiper-filmstrip, .swiper-section").forEach((strip) => {
+          if (strip.contentWindow) strip.contentWindow.postMessage(message, window.location.origin);
+        });
+      }
+
+      function sendSlidesToStrips() {
+        if (stripSlides.length > 0) sendToStrips({ action: "setImages", images: stripSlides });
+      }
+
+      // The player announces its list when it changes
+      function handleStripSlides(event) {
+        stripSlides = event.detail || [];
+        sendSlidesToStrips();
+      }
+
+      // The player announces which of its items is showing, so the strip follows along
+      function handleStripPosition(event) {
+        const position = stripSlides.findIndex((slide) => slide.playerIndex === event.detail);
+        if (position >= 0) sendToStrips({ action: "changeSlide", scene: position + 1 });
+      }
 
       function showActiveSwiper() {
         const hashParams = new URLSearchParams(window.location.hash.substring(1));
@@ -126,15 +171,27 @@
 
       // Function to handle messages from the iframe
       function handleMessage(event) {
-        if (allowedOrigins.includes(event.origin)) {
-          const { index, url, title, explanation, mediaType, source } = event.data;
-          if ((source === "loop" || source === "feedmain") && !isNaN(index) && index > 0 && index <= 18) {
-            sessionStorage.setItem("swiperMedia", JSON.stringify({ url: url, text: explanation, title: title, mediaType: mediaType }));
-            window.dispatchEvent(new Event('sessionStorageChange'));
-            const hashParams = new URLSearchParams(window.location.hash.substring(1));
-            const currentSwiperType = hashParams.get("swiper") || "default";
-            history.replaceState(null, null, `#swiper=${currentSwiperType}&list=nasa&scene=${index}`);
+        if (!allowedOrigins.includes(event.origin)) return;
+        if (event.data?.action === "ready") {
+          // A strip has loaded. Give it the player's pictures.
+          sendSlidesToStrips();
+          return;
+        }
+        const { index, url, title, explanation, mediaType, source } = event.data || {};
+        const maxIndex = Math.max(18, stripSlides.length);
+        if ((source === "loop" || source === "feedmain") && !isNaN(index) && index > 0 && index <= maxIndex) {
+          const slide = stripSlides[index - 1];
+          if (slide && getClickMode() === "player") {
+            window.dispatchEvent(new CustomEvent("stripSelect", { detail: slide.playerIndex }));
+            return;
           }
+          sessionStorage.setItem("swiperMedia", JSON.stringify({ url: url, text: explanation, title: title, mediaType: mediaType }));
+          window.dispatchEvent(new Event('sessionStorageChange'));
+          const params = new URLSearchParams(window.location.hash.substring(1));
+          params.set("swiper", params.get("swiper") || "default");
+          if (!params.has("list")) params.set("list", "nasa");
+          params.set("scene", slide ? slide.playerIndex + 1 : index);
+          history.replaceState(null, null, `#${params.toString()}`);
         }
       }
 
@@ -158,12 +215,19 @@
         window.addEventListener("hashchange", handleHashChange);
         window.addEventListener("message", handleMessage);
         window.addEventListener("lightboxStep", handleLightboxStep);
+        window.addEventListener("stripSlides", handleStripSlides);
+        window.addEventListener("stripPosition", handleStripPosition);
         window.addEventListener("beforeunload", cleanup);
+        const clickMode = document.getElementById("clickMode");
+        clickMode.value = getClickMode();
+        clickMode.addEventListener("change", () => setHashParam("clicks", clickMode.value));
       }
       function cleanup() {
         window.removeEventListener("hashchange", handleHashChange);
         window.removeEventListener("message", handleMessage);
         window.removeEventListener("lightboxStep", handleLightboxStep);
+        window.removeEventListener("stripSlides", handleStripSlides);
+        window.removeEventListener("stripPosition", handleStripPosition);
         window.removeEventListener("beforeunload", cleanup);
       }
       init();

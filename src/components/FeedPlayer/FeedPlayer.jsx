@@ -3,6 +3,7 @@ import { Context } from "../../Context/ContextGoogle";
 import { formatTime } from "../../utils/formatTime";
 import "./FeedPlayer.scss";
 import axios from "axios";
+import { toStripSlides, stripSignature } from "../../utils/stripSlides";
 import PropTypes from "prop-types";
 import { FaChevronUp, FaChevronDown, FaPlay, FaPause } from "react-icons/fa";
 import Popup from "../Popup/Popup";
@@ -496,6 +497,30 @@ useEffect(() => {
     window.addEventListener("sessionStorageChange", handleStorageChange);
     return () =>
       window.removeEventListener("sessionStorageChange", handleStorageChange);
+  }, []);
+
+  // Send the player's pictures to the swiper strip (index.html passes them on), only when the pictures change.
+  const stripListRef = useRef("");
+  useEffect(() => {
+    const slides = toStripSlides(selectedMediaList);
+    if (slides.length < 2) return;
+    const signature = stripSignature(slides);
+    if (signature === stripListRef.current) return;
+    stripListRef.current = signature;
+    window.dispatchEvent(new CustomEvent("stripSlides", { detail: slides }));
+  }, [selectedMediaList]);
+
+  // The strip follows the player, but only while the player still shows the list the strip was given.
+  useEffect(() => {
+    if (stripSignature(toStripSlides(selectedMediaList)) !== stripListRef.current) return;
+    window.dispatchEvent(new CustomEvent("stripPosition", { detail: currentMediaIndex }));
+  }, [currentMediaIndex, selectedMediaList]);
+
+  // A strip click in "In Player" mode (decided in index.html) selects that item in the player.
+  useEffect(() => {
+    const handleStripSelect = (event) => handleFeedItemClick(event.detail);
+    window.addEventListener("stripSelect", handleStripSelect);
+    return () => window.removeEventListener("stripSelect", handleStripSelect);
   }, []);
 
   useEffect(() => {
