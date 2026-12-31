@@ -72,6 +72,11 @@
         <option value="player">In Player</option>
         <option value="popup">In Popup</option>
       </select>
+      <form id="nasaSearchForm" style="display: inline-block; margin-left: 16px">
+        <label for="nasaSearch">Search NASA pictures</label>
+        <input id="nasaSearch" type="search" placeholder="e.g. christmas" />
+        <button type="submit">Search</button>
+      </form>
     </div>
 
     <object type="text/html" class="swiper-filmstrip" data="/swiper/dist/loop.html" scrolling="no" title="Nasa API Filmstrip Swiper"></object>
@@ -104,6 +109,16 @@
       // "player" (default) shows a clicked slide in the player. "popup" opens the lightbox.
       function getClickMode() {
         return new URLSearchParams(window.location.hash.substring(1)).get("clicks") === "popup" ? "popup" : "player";
+      }
+
+      // Shows NASA Image Library results for the term in the player. An empty term goes back to the Picture of the Day.
+      function searchNasa(term) {
+        const params = new URLSearchParams(window.location.hash.substring(1));
+        params.set("list", "nasa");
+        params.set("scene", "1");
+        if (term) params.set("search", term);
+        else params.delete("search");
+        window.location.hash = params.toString(); // fires hashchange, so the player reloads its list
       }
 
       function sendToStrips(message) {
@@ -221,6 +236,12 @@
         const clickMode = document.getElementById("clickMode");
         clickMode.value = getClickMode();
         clickMode.addEventListener("change", () => setHashParam("clicks", clickMode.value));
+        const nasaSearch = document.getElementById("nasaSearch");
+        nasaSearch.value = new URLSearchParams(window.location.hash.substring(1)).get("search") || "";
+        document.getElementById("nasaSearchForm").addEventListener("submit", (event) => {
+          event.preventDefault();
+          searchNasa(nasaSearch.value.trim());
+        });
       }
       function cleanup() {
         window.removeEventListener("hashchange", handleHashChange);
