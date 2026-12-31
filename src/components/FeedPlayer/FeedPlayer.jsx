@@ -4,6 +4,7 @@ import { formatTime } from "../../utils/formatTime";
 import "./FeedPlayer.scss";
 import axios from "axios";
 import { toStripSlides, stripSignature } from "../../utils/stripSlides";
+import { searchNasaImages } from "../../utils/nasaImageSearch";
 import PropTypes from "prop-types";
 import { FaChevronUp, FaChevronDown, FaPlay, FaPause } from "react-icons/fa";
 import Popup from "../Popup/Popup";
@@ -501,6 +502,7 @@ useEffect(() => {
 
   // Send the player's pictures to the swiper strip (index.html passes them on), only when the pictures change.
   const stripListRef = useRef("");
+  const loadedNasaSearch = useRef(""); // the search term the cached NASA list was built from
   useEffect(() => {
     const slides = toStripSlides(selectedMediaList);
     if (slides.length < 2) return;
@@ -607,7 +609,8 @@ useEffect(() => {
           const currentCat = hashParams.get('cat') || '';
           
           // Force reload if products list and search/cat params exist (filters need fresh data)
-          const shouldReload = isProductsList && (currentSearch || currentCat);
+          const shouldReload = (isProductsList && (currentSearch || currentCat)) ||
+            (listSlug === 'nasa' && currentSearch !== loadedNasaSearch.current);
           
           // If the feed is not loaded, load it
           if (!listofMedia[selectedFeed.title] || shouldReload) {
@@ -877,6 +880,23 @@ useEffect(() => {
       }
       
       if (listSlug === "nasa") {
+        // #list=nasa&search=term shows NASA Image Library results instead of the Astronomy Picture of the Day.
+        const hashParams = new URLSearchParams(window.location.hash.substring(1));
+        const term = hashParams.get("list") === "nasa" ? (hashParams.get("search") || "").trim() : "";
+        loadedNasaSearch.current = term;
+        if (term) {
+          const found = await searchNasaImages(term, 20).catch((error) => {
+            console.error("NASA image search failed:", error);
+            return null;
+          });
+          if (found?.length) return found;
+          return [{
+            url: null,
+            text: found ? `No NASA pictures found for "${term}". Try another word.` : "NASA image search is temporarily unavailable. Try again in a moment.",
+            title: `NASA search: ${term}`,
+            isError: true,
+          }];
+        }
         // Shared with the swiper: /swiper/js/apod.js. Loaded at runtime, so it needs swiper on the same site.
         const raw = await import("/swiper/js/apod.js")
           .then((apod) => apod.fetchApodImages(12))
